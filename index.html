@@ -130,15 +130,20 @@
   <div class="modal-overlay" id="adminLoginOverlay" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
       <h2 id="adminLoginTitle">Área administrativa</h2>
+      <p id="adminLoginHint" hidden>Primeiro acesso neste aparelho: crie uma senha só sua. Ela fica guardada só aqui, e ninguém mais consegue entrar no painel sem ela.</p>
       <form id="adminLoginForm">
         <div class="field">
           <label for="adminPasswordInput">Senha de acesso</label>
           <input type="password" id="adminPasswordInput" required autocomplete="current-password" />
         </div>
+        <div class="field" id="adminConfirmField" hidden>
+          <label for="adminConfirmInput">Confirmar senha</label>
+          <input type="password" id="adminConfirmInput" autocomplete="new-password" />
+        </div>
         <p class="field-error" id="adminLoginError" hidden>Senha incorreta. Tente novamente.</p>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" id="adminLoginCancel">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Entrar</button>
+          <button type="submit" class="btn btn-primary" id="adminLoginSubmitBtn">Entrar</button>
         </div>
       </form>
     </div>
@@ -156,6 +161,7 @@
         <button type="button" class="tab-btn active" data-tab="dashboard">Dashboard</button>
         <button type="button" class="tab-btn" data-tab="items">Itens</button>
         <button type="button" class="tab-btn" data-tab="participants">Participantes</button>
+        <button type="button" class="tab-btn" data-tab="seguranca">Segurança</button>
       </nav>
 
       <div class="admin-tab-content" id="tabDashboard" data-tab-panel="dashboard"></div>
@@ -204,6 +210,27 @@
           </table>
           <p class="empty-state" id="adminParticipantsEmpty" hidden>Nenhum participante encontrado.</p>
         </div>
+      </div>
+
+      <div class="admin-tab-content" id="tabSeguranca" data-tab-panel="seguranca" hidden>
+        <form id="changePasswordForm" class="admin-inline-form">
+          <div class="field">
+            <label for="changeCurrentPassword">Senha atual</label>
+            <input type="password" id="changeCurrentPassword" required autocomplete="current-password" />
+          </div>
+          <div class="field">
+            <label for="changeNewPassword">Nova senha</label>
+            <input type="password" id="changeNewPassword" required minlength="6" autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label for="changeConfirmPassword">Confirmar nova senha</label>
+            <input type="password" id="changeConfirmPassword" required minlength="6" autocomplete="new-password" />
+          </div>
+          <div class="admin-inline-actions">
+            <button type="submit" class="btn btn-primary">Alterar senha</button>
+          </div>
+        </form>
+        <p>A senha fica guardada só neste aparelho. Se esquecer, será preciso limpar os dados do site neste aparelho — e isso também apaga a lista de participantes salva nele, então guarde a senha com cuidado.</p>
       </div>
     </div>
   </div>

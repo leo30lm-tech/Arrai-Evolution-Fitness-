@@ -5,7 +5,7 @@
    forçar o refresh do cache nos dispositivos dos usuários.
    ========================================================================= */
 
-const CACHE_VERSION = "efs-junina-v2";
+const CACHE_VERSION = "efs-junina-v3";
 
 const APP_SHELL = [
   "./",
@@ -13,7 +13,8 @@ const APP_SHELL = [
   "./style.css",
   "./script.js",
   "./manifest.json",
-  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png",
   "./hero-banner.webp",
   "./hero-banner.jpg"
 ];

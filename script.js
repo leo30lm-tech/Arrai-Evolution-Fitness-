@@ -21,10 +21,9 @@
     ITEMS: "efs_junina_items_v1",
     PARTICIPANTS: "efs_junina_participants_v1",
     CURRENT_PARTICIPANT: "efs_junina_current_participant_v1",
-    ADMIN_HASH: "efs_junina_admin_hash_v1"
+    ADMIN_HASH: "efs_junina_admin_hash_v2"
   };
 
-  const DEFAULT_ADMIN_PASSWORD = "evolution2026";
 
   const DEFAULT_ITEMS = [
     { name: "Refrigerante", needed: 10 },
@@ -137,10 +136,6 @@
       }
       if (!localStorage.getItem(STORAGE_KEYS.PARTICIPANTS)) {
         localStorage.setItem(STORAGE_KEYS.PARTICIPANTS, JSON.stringify([]));
-      }
-      if (!localStorage.getItem(STORAGE_KEYS.ADMIN_HASH)) {
-        const hash = await sha256Hex(DEFAULT_ADMIN_PASSWORD);
-        localStorage.setItem(STORAGE_KEYS.ADMIN_HASH, hash);
       }
     },
 
@@ -391,11 +386,37 @@
     const loginForm = document.getElementById("adminLoginForm");
     const cancelBtn = document.getElementById("adminLoginCancel");
     const passwordInput = document.getElementById("adminPasswordInput");
+    const confirmField = document.getElementById("adminConfirmField");
+    const confirmInput = document.getElementById("adminConfirmInput");
     const errorEl = document.getElementById("adminLoginError");
+    const titleEl = document.getElementById("adminLoginTitle");
+    const hintEl = document.getElementById("adminLoginHint");
+    const submitBtn = document.getElementById("adminLoginSubmitBtn");
+    let setupMode = false;
 
-    openBtn.addEventListener("click", () => {
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    }
+
+    openBtn.addEventListener("click", async () => {
+      setupMode = !(await DataStore.getAdminHash());
       errorEl.hidden = true;
       passwordInput.value = "";
+      if (confirmInput) confirmInput.value = "";
+      if (setupMode) {
+        titleEl.textContent = "Criar senha de acesso";
+        hintEl.hidden = false;
+        confirmField.hidden = false;
+        submitBtn.textContent = "Criar senha e entrar";
+        passwordInput.setAttribute("autocomplete", "new-password");
+      } else {
+        titleEl.textContent = "Área administrativa";
+        hintEl.hidden = true;
+        confirmField.hidden = true;
+        submitBtn.textContent = "Entrar";
+        passwordInput.setAttribute("autocomplete", "current-password");
+      }
       loginOverlay.hidden = false;
       setTimeout(() => passwordInput.focus(), 50);
     });
@@ -410,14 +431,31 @@
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      errorEl.hidden = true;
+      if (setupMode) {
+        if (passwordInput.value.length < 6) {
+          showError("A senha precisa ter pelo menos 6 caracteres.");
+          return;
+        }
+        if (passwordInput.value !== confirmInput.value) {
+          showError("As senhas não coincidem. Digite a mesma senha nos dois campos.");
+          return;
+        }
+        await DataStore.setAdminHash(await sha256Hex(passwordInput.value));
+        AdminState.authenticated = true;
+        loginOverlay.hidden = true;
+        openAdminPanel();
+        showToast("Senha criada. Guarde-a bem: ela só existe neste aparelho.");
+        return;
+      }
       const inputHash = await sha256Hex(passwordInput.value);
       const storedHash = await DataStore.getAdminHash();
-      if (inputHash === storedHash) {
+      if (storedHash && inputHash === storedHash) {
         AdminState.authenticated = true;
         loginOverlay.hidden = true;
         openAdminPanel();
       } else {
-        errorEl.hidden = false;
+        showError("Senha incorreta. Tente novamente.");
       }
     });
   }
@@ -441,6 +479,33 @@
       const btn = e.target.closest(".tab-btn");
       if (!btn) return;
       switchAdminTab(btn.dataset.tab);
+    });
+  }
+
+  function initChangePasswordForm() {
+    const form = document.getElementById("changePasswordForm");
+    if (!form) return;
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const currentInput = document.getElementById("changeCurrentPassword");
+      const newInput = document.getElementById("changeNewPassword");
+      const confirmInput = document.getElementById("changeConfirmPassword");
+      const storedHash = await DataStore.getAdminHash();
+      if (!storedHash || (await sha256Hex(currentInput.value)) !== storedHash) {
+        showToast("Senha atual incorreta.", "error");
+        return;
+      }
+      if (newInput.value.length < 6) {
+        showToast("A nova senha precisa ter pelo menos 6 caracteres.", "error");
+        return;
+      }
+      if (newInput.value !== confirmInput.value) {
+        showToast("A nova senha e a confirmação não coincidem.", "error");
+        return;
+      }
+      await DataStore.setAdminHash(await sha256Hex(newInput.value));
+      form.reset();
+      showToast("Senha alterada com sucesso.");
     });
   }
 
@@ -873,6 +938,7 @@
     initEditParticipantModal();
     initAdminParticipantSearch();
     initExportCsv();
+    initChangePasswordForm();
     initPrintList();
     initHeroParallax();
 
